@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="si"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LUMI Easy Book</title>
+<style>
+:root{--bg:#eef0ec;--card:#fff;--ink:#1d2430;--mute:#5d6673;--line:#d5d9d2;--accent:#1C64B4;--bad:#b3261e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--ink:#e8ebef;--mute:#9aa3ae;--line:#323844;--accent:#4c94e6;--bad:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:15px "Noto Sans Sinhala","Iskoola Pota",system-ui,sans-serif;padding:16px}
+form{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 24px;display:grid;gap:14px;box-shadow:0 6px 24px #0001}
+img{width:190px;justify-self:center;margin-bottom:4px}
+label{display:grid;gap:5px;font-size:13px;color:var(--mute)}
+input{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)}
+input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+button{font:inherit;font-weight:600;padding:11px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+button:disabled{opacity:.6}.err{color:var(--bad);font-size:13px;min-height:1.2em;margin:0}
+.lang{justify-self:end;font-size:12px;background:none;color:var(--accent);padding:0;font-weight:500}
+</style></head><body>
+<form id="f">
+  <button type="button" class="lang" id="lang">English</button>
+  <img src="logo.svg" alt="LUMI Easy Book">
+  <label><span data-si="පරිශීලක නාමය" data-en="Username">පරිශීලක නාමය</span><input id="name" autocomplete="username" required></label>
+  <label><span data-si="මුරපදය" data-en="Password">මුරපදය</span><input id="pass" type="password" autocomplete="current-password" required></label>
+  <p class="err" id="err"></p>
+  <button id="go" data-si="ඇතුළු වන්න" data-en="Sign in">ඇතුළු වන්න</button>
+</form>
+<script>
+let en = false; try { en = localStorage.getItem('akuru.lang') === 'en' || localStorage.getItem('lumi.lang') === 'en'; } catch {}
+const T = { bad: ['නම හෝ මුරපදය වැරදියි.', 'Wrong username or password.'], many: ['උත්සාහ වැඩියි. මිනිත්තුවක් ඉන්න.', 'Too many tries. Wait a minute.'], net: ['Server එකට සම්බන්ධ විය නොහැක.', 'Cannot reach the server.'] };
+const paint = () => { document.querySelectorAll('[data-si]').forEach(e => e.textContent = en ? e.dataset.en : e.dataset.si); document.getElementById('lang').textContent = en ? 'සිංහල' : 'English'; document.documentElement.lang = en ? 'en' : 'si'; };
+document.getElementById('lang').onclick = () => { en = !en; try { localStorage.setItem('lumi.lang', en ? 'en' : 'si'); } catch {} paint(); };
+paint();
+document.getElementById('f').onsubmit = async e => {
+  e.preventDefault(); const go = document.getElementById('go'), err = document.getElementById('err'); go.disabled = true; err.textContent = '';
+  try {
+    const r = await fetch('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: document.getElementById('name').value.trim(), pass: document.getElementById('pass').value }) });
+    if (r.ok) return location.replace('./');
+    err.textContent = T[r.status === 429 ? 'many' : 'bad'][+en];
+  } catch { err.textContent = T.net[+en]; }
+  go.disabled = false;
+};
+</script>
+</body></html>
